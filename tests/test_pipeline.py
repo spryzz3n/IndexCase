@@ -10,6 +10,8 @@ from indexcase.cli import app
 from indexcase.normalize.schema import empty_row, read_events, write_events
 from indexcase.pipeline import trace
 from indexcase.profile.models import load_profile
+from indexcase.report.html import _tree, render_html
+from indexcase.report.json_out import dumps
 
 PROFILE = Path(__file__).resolve().parents[1] / "profiles" / "labworm.yaml"
 T0 = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
@@ -127,6 +129,36 @@ def test_cli_hunt_and_trace(tmp_path):
     data = json.loads(result.read_text())
     assert data["patient_zero"][0]["host"] == "ws01"
     assert data["edges"][0]["t_exec"] == "2026-11-01T09:01:02.000Z"
+
+
+def test_cli_report_renders_html(tmp_path):
+    case, result, html = (tmp_path / n for n in ("case.parquet", "result.json", "report.html"))
+    write_events(outbreak(), case)
+    runner = CliRunner()
+    res = runner.invoke(app, ["trace", str(case), "-p", str(PROFILE), "-o", str(result)])
+    assert res.exit_code == 0, res.output
+    res = runner.invoke(app, ["report", str(result), "--html", str(html)])
+    assert res.exit_code == 0, res.output
+    page = html.read_text(encoding="utf-8")
+    assert page.lower().startswith("<!doctype html>")
+    assert "Patient zero candidates" in page
+    assert "Log coverage" in page
+    assert "<script" not in page  # self-contained, no external or inline scripts
+
+
+def test_report_tree_and_escaping(labworm):
+    events = outbreak()
+    for e in events:
+        if e["user"]:
+            e["user"] = "lab\\<b>helpdesk1</b>"
+    result = json.loads(dumps(trace(events, labworm)))
+    (root,) = _tree(result)
+    assert root["node"]["id"] == "ws01"
+    assert [c["node"]["id"] for c in root["children"]] == ["ws02"]
+    assert [c["node"]["id"] for c in root["children"][0]["children"]] == ["ws03"]
+    page = render_html(result)
+    assert "<b>helpdesk1</b>" not in page
+    assert "&lt;b&gt;helpdesk1&lt;/b&gt;" in page
 
 
 def _record(rid, eid, data):

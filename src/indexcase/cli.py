@@ -13,7 +13,8 @@ from indexcase.normalize.schema import read_events, write_events
 from indexcase.pipeline import normalize
 from indexcase.pipeline import trace as run_trace
 from indexcase.profile.models import load_profile
-from indexcase.report.json_out import write_json
+from indexcase.report.html import write_html
+from indexcase.report.json_out import read_json, write_json
 
 app = typer.Typer(
     add_completion=False,
@@ -121,6 +122,16 @@ def trace(
     for w in result["warnings"]:
         console.print(f"[red]Warning:[/red] {w}")
     console.print(f"Wrote {out}")
+
+
+@app.command()
+def report(
+    result: Path = typer.Argument(..., exists=True),
+    html: Path = typer.Option(Path("report.html"), "--html"),
+) -> None:
+    """Render result.json as a static HTML report."""
+    write_html(read_json(result), html)
+    console.print(f"Wrote {html}")
 
 
 if __name__ == "__main__":

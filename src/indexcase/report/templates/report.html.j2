@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IndexCase report: {{ r.profile }}</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#5c6670; --line:#d8dde3; --bg:#fff; --soft:#f5f7f9;
+          --ok:#1a7f4b; --mid:#9a6700; --low:#6e7781; --bad:#b42318; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6e9ec; --muted:#9aa4ae; --line:#353b42; --bg:#15181c; --soft:#1d2126;
+            --ok:#4ac27f; --mid:#d9a441; --low:#8b949e; --bad:#f0776b; }
+  }
+  body { font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--fg);
+         background:var(--bg); max-width:1100px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:18px; margin:32px 0 10px; }
+  .muted { color:var(--muted); } code, .ref { font:12px/1.4 ui-monospace, Consolas, monospace; }
+  .cards { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
+  .card { background:var(--soft); border:1px solid var(--line); border-radius:6px;
+          padding:8px 14px; min-width:110px; }
+  .card b { display:block; font-size:20px; }
+  .warn { border-left:4px solid var(--bad); background:var(--soft); padding:8px 12px; margin:8px 0; }
+  .wrap { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--line);
+           vertical-align:top; }
+  th { font-weight:600; color:var(--muted); font-size:13px; }
+  .tag { display:inline-block; padding:0 7px; border-radius:10px; font-size:12px;
+         border:1px solid currentColor; }
+  .confirmed, .infected { color:var(--ok); } .probable, .suspected { color:var(--mid); }
+  .inferred, .transit, .no_logs, .unresolved_ip, .candidate { color:var(--low); }
+  ul.tree, ul.tree ul { list-style:none; margin:0; padding-left:22px;
+                        border-left:1px solid var(--line); }
+  ul.tree { padding-left:0; border-left:0; } ul.tree li { margin:6px 0; }
+  details { margin:4px 0; } summary { cursor:pointer; }
+  .refs { margin:4px 0 4px 16px; }
+</style>
+</head>
+<body>
+<h1>IndexCase report</h1>
+<div class="muted">Profile {{ r.profile }} · IndexCase {{ r.indexcase_version }}</div>
+
+<div class="cards">
+  <div class="card"><b>{{ r.summary.infected }}</b>infected</div>
+  <div class="card"><b>{{ r.summary.suspected }}</b>suspected</div>
+  <div class="card"><b>{{ r.summary.edges }}</b>edges</div>
+  <div class="card"><b>{{ r.summary.hosts_with_logs }}</b>hosts with logs</div>
+  <div class="card"><b>{{ "{:,}".format(r.summary.events) }}</b>events</div>
+</div>
+
+{% for w in r.warnings %}
+<div class="warn">{{ w }}</div>
+{% endfor %}
+
+<h2>Patient zero candidates</h2>
+{% if r.patient_zero %}
+<div class="wrap"><table>
+  <tr><th>#</th><th>Host</th><th>Kind</th><th>Score</th><th>Why</th></tr>
+  {% for c in r.patient_zero %}
+  <tr>
+    <td>{{ c.rank }}</td>
+    <td><b>{{ c.host }}</b></td>
+    <td><span class="tag {{ c.kind }}">{{ c.kind | replace("_", " ") }}</span></td>
+    <td>{{ "%.2f" | format(c.score) }}</td>
+    <td>{{ c.reason }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% if r.baseline %}
+<p class="muted">Naive baseline (earliest infected host): <b>{{ r.baseline.host }}</b>
+  at {{ r.baseline.t_first_seen }}.</p>
+{% endif %}
+{% else %}
+<p>No candidates.</p>
+{% endif %}
+
+<h2>Propagation</h2>
+{% macro branch(items) %}
+  {% for it in items %}
+  <li>
+    {% if it.edge %}
+      <span class="tag {{ it.edge.label }}">{{ it.edge.label }} {{ "%.2f" | format(it.edge.score) }}</span>
+      <span class="muted">{{ it.edge.technique_name }} · {{ it.edge.t_exec }}</span> →
+    {% endif %}
+    <b>{{ it.node.id }}</b>
+    <span class="tag {{ it.node.kind }}">{{ it.node.kind | replace("_", " ") }}</span>
+    {% if it.node.t_first_seen %}<span class="muted">first seen {{ it.node.t_first_seen }}</span>{% endif %}
+    {% if it.children %}<ul>{{ branch(it.children) }}</ul>{% endif %}
+  </li>
+  {% endfor %}
+{% endmacro %}
+<ul class="tree">{{ branch(forest) }}</ul>
+
+<h2>Edges and evidence</h2>
+{% macro edge_rows(edges) %}
+  {% for e in edges %}
+  <tr>
+    <td><b>{{ e.src }}</b> → <b>{{ e.dst }}</b><br><span class="muted">{{ e.technique }}</span></td>
+    <td><span class="tag {{ e.label }}">{{ e.label }}</span> {{ "%.2f" | format(e.score) }}</td>
+    <td>{{ e.t_exec }}<br><span class="muted">{{ e.account or "" }}</span></td>
+    <td>
+      {% for n in e.notes %}<div class="muted">{{ n }}</div>{% endfor %}
+      <details><summary>{{ e.evidence.core | length }} core, {{ e.evidence.support | length }} supporting events</summary>
+        {% for ref in e.evidence.core %}<div class="refs ref"><b>{{ ref }}</b></div>{% endfor %}
+        {% for ref in e.evidence.support %}<div class="refs ref">{{ ref }}</div>{% endfor %}
+      </details>
+    </td>
+  </tr>
+  {% endfor %}
+{% endmacro %}
+<div class="wrap"><table>
+  <tr><th>Edge</th><th>Score</th><th>Executed</th><th>Evidence</th></tr>
+  {{ edge_rows(r.edges) }}
+</table></div>
+
+{% if r.alt_parents %}
+<h2>Alternative parents</h2>
+<div class="wrap"><table>
+  <tr><th>Edge</th><th>Score</th><th>Executed</th><th>Evidence</th></tr>
+  {% for dst, edges in r.alt_parents.items() %}{{ edge_rows(edges) }}{% endfor %}
+</table></div>
+{% endif %}
+
+{% if r.candidate_edges %}
+<h2>Weak candidate edges (not used)</h2>
+<div class="wrap"><table>
+  <tr><th>Edge</th><th>Score</th><th>Executed</th><th>Evidence</th></tr>
+  {{ edge_rows(r.candidate_edges) }}
+</table></div>
+{% endif %}
+
+<h2>Hosts matching the profile</h2>
+<div class="wrap"><table>
+  <tr><th>Host</th><th>Status</th><th>Match</th><th>First seen</th><th>Indicators</th></tr>
+  {% for host, h in r.hunt.hosts.items() %}
+  <tr>
+    <td><b>{{ host }}</b></td>
+    <td><span class="tag {{ h.status }}">{{ h.status }}</span></td>
+    <td>{{ "%.2f" | format(h.score) }}</td>
+    <td>{{ h.t_first_seen }}<br><span class="ref">{{ h.first_seen_ref or "" }}</span></td>
+    <td>{% for m in h.matches %}<div><code>{{ m.indicator }}</code> ×{{ m.count }}</div>{% endfor %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+
+<h2>Log coverage</h2>
+<div class="wrap"><table>
+  <tr><th>Host</th><th>From</th><th>To</th><th>Events</th><th>Channels</th></tr>
+  {% for host, c in r.hunt.coverage.items() %}
+  <tr><td>{{ host }}</td><td>{{ c.start }}</td><td>{{ c.end }}</td><td>{{ c.events }}</td>
+      <td>{{ c.channels.keys() | join(", ") }}</td></tr>
+  {% endfor %}
+</table></div>
+</body>
+</html>

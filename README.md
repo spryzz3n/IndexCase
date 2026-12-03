@@ -18,7 +18,7 @@ Early work in progress.
 - [x] IP to host resolution
 - [x] Malware profiles and host matching
 - [x] Edge reconstruction (SMB + service, WMI, scheduled task)
-- [ ] Patient zero ranking and report
+- [x] Patient zero ranking and report
 
 ## Development
 
