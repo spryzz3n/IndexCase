@@ -1,0 +1,1 @@
+{"Event": {"System": {"EventID": 7045, "TimeCreated": {"#attributes": {"SystemTime": "2026-03-02T09:02:02.000000Z"}}, "EventRecordID": 171, "Channel": "System", "Computer": "WS03.lab.local"}, "EventData": {"ServiceName": "LabWormSvc", "ImagePath": "C:\\Windows\\Temp\\svchost32.exe", "AccountName": "LocalSystem"}}}

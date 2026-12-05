@@ -1,0 +1,30 @@
+{
+  "scenario": "T9",
+  "infected": [
+    "ws01",
+    "ws02",
+    "ws03"
+  ],
+  "edges": [
+    {
+      "src": "ip:10.0.0.99",
+      "dst": "ws01",
+      "technique": "T1021.002+T1569.002"
+    },
+    {
+      "src": "ws01",
+      "dst": "ws02",
+      "technique": "T1021.002+T1569.002"
+    },
+    {
+      "src": "ws01",
+      "dst": "ws03",
+      "technique": "T1047"
+    }
+  ],
+  "patient_zero": [
+    "ip:10.0.0.99"
+  ],
+  "set": "held-out",
+  "description": "Origin is an unmanaged machine"
+}

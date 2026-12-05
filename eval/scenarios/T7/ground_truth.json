@@ -1,0 +1,33 @@
+{
+  "scenario": "T7",
+  "infected": [
+    "ws01",
+    "ws02",
+    "ws03",
+    "ws04",
+    "ws05"
+  ],
+  "edges": [
+    {
+      "src": "ws01",
+      "dst": "ws02",
+      "technique": "T1021.002+T1569.002"
+    },
+    {
+      "src": "ws01",
+      "dst": "ws03",
+      "technique": "T1047"
+    },
+    {
+      "src": "ws04",
+      "dst": "ws05",
+      "technique": "T1021.002+T1569.002"
+    }
+  ],
+  "patient_zero": [
+    "ws01",
+    "ws04"
+  ],
+  "set": "held-out",
+  "description": "Two separate entry points"
+}

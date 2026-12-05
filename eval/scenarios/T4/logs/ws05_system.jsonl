@@ -1,0 +1,1 @@
+{"Event": {"System": {"EventID": 7045, "TimeCreated": {"#attributes": {"SystemTime": "2026-03-02T09:03:21.000000Z"}}, "EventRecordID": 494, "Channel": "System", "Computer": "WS05.lab.local"}, "EventData": {"ServiceName": "CcmSetup", "ImagePath": "C:\\Windows\\ccmsetup\\ccmsetup.exe", "AccountName": "LocalSystem"}}}

@@ -1,0 +1,37 @@
+{
+  "scenario": "T4",
+  "infected": [
+    "ws01",
+    "ws02",
+    "ws03",
+    "ws04",
+    "ws06"
+  ],
+  "edges": [
+    {
+      "src": "ws02",
+      "dst": "ws03",
+      "technique": "T1021.002+T1569.002"
+    },
+    {
+      "src": "ws03",
+      "dst": "ws06",
+      "technique": "T1021.002+T1569.002"
+    },
+    {
+      "src": "ws03",
+      "dst": "ws01",
+      "technique": "T1047"
+    },
+    {
+      "src": "ws01",
+      "dst": "ws04",
+      "technique": "T1021.002+T1569.002"
+    }
+  ],
+  "patient_zero": [
+    "ws02"
+  ],
+  "set": "held-out",
+  "description": "Admin and service-account noise, default logging"
+}

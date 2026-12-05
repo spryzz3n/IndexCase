@@ -1,0 +1,31 @@
+{
+  "scenario": "T6",
+  "infected": [
+    "ws01",
+    "ws02",
+    "ws03",
+    "ws04"
+  ],
+  "edges": [
+    {
+      "src": "ws01",
+      "dst": "ws02",
+      "technique": "T1021.002+T1569.002"
+    },
+    {
+      "src": "ws02",
+      "dst": "ws03",
+      "technique": "T1021.002+T1569.002"
+    },
+    {
+      "src": "ws02",
+      "dst": "ws04",
+      "technique": "T1053.005"
+    }
+  ],
+  "patient_zero": [
+    "ws01"
+  ],
+  "set": "held-out",
+  "description": "Clock skew of +/-90 s on two hosts"
+}

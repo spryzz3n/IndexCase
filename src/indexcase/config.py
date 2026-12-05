@@ -1,4 +1,4 @@
-"""Weights and thresholds."""
+"""Weights and thresholds. Tune only on the tuning scenarios (T1, T2)."""
 
 from __future__ import annotations
 
